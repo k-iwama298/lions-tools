@@ -104,12 +104,13 @@ main{
 .badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef1f6;color:var(--sub)}
 
 /* ================= option buttons ================= */
-.opts{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:8px;flex:1;min-height:0}
+/* 選択肢は1列・全文表示（省略しない）。行高は残り高さを等分 */
+.opts{display:grid;grid-template-columns:1fr;grid-auto-rows:1fr;gap:7px;flex:1;min-height:0}
 .opt{
-  display:flex;align-items:center;gap:8px;width:100%;min-height:48px;height:100%;
-  padding:8px 10px;border:1.5px solid var(--line-strong);border-radius:var(--r-ui);
+  display:flex;align-items:center;gap:9px;width:100%;min-height:46px;height:100%;
+  padding:7px 11px;border:1.5px solid var(--line-strong);border-radius:var(--r-ui);
   background:#fff;font-size:14px;font-weight:600;color:var(--text);
-  text-align:left;line-height:1.3;
+  text-align:left;line-height:1.35;
   transition:border-color .12s,background .12s,transform .06s;
 }
 .opt:active{transform:scale(.985)}
@@ -133,9 +134,9 @@ main{
 .memo input::placeholder{color:var(--faint)}
 
 /* ================= item stepper（2列） ================= */
-#itemGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;flex:1;align-content:space-evenly}
-.irow{display:flex;align-items:center;gap:8px;padding:3px 0}
-.ilabel{flex:1;font-size:13.5px;font-weight:600;line-height:1.25}
+#itemGrid{display:grid;grid-template-columns:1fr;gap:7px;flex:1;align-content:space-evenly}
+.irow{display:flex;align-items:center;gap:10px;padding:0}
+.ilabel{flex:1;font-size:14px;font-weight:600;line-height:1.35}
 .stepper{
   display:flex;align-items:stretch;border:1.5px solid var(--line-strong);
   border-radius:10px;overflow:hidden;background:#fff;
@@ -151,7 +152,6 @@ main{
   border-left:1.5px solid var(--line);border-right:1.5px solid var(--line);
 }
 .cnum.zero{color:var(--faint);font-weight:600}
-@media (max-width:480px){ #itemGrid{grid-template-columns:1fr} }
 
 /* ================= action bar ================= */
 /* 浮かせず通常フローに置く（重なりの構造的排除） */
@@ -227,8 +227,7 @@ main{
 .hist-type.ans{background:var(--accent-soft);color:var(--accent-deep)}
 .hist-type.cnt{background:#eef1f6;color:var(--sub)}
 .hist-items{font-size:12px;color:var(--sub);margin-left:8px}
-.hist-main small{display:block;color:var(--sub);font-size:12.5px;margin-top:3px;
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist-main small{display:block;color:var(--sub);font-size:12.5px;margin-top:3px;line-height:1.5}
 .hist-del{
   flex:none;min-height:42px;padding:0 16px;border:1.5px solid var(--line-strong);
   border-radius:10px;background:#fff;color:var(--danger);font-size:13.5px;font-weight:700;
@@ -387,30 +386,28 @@ h3.sec{font-size:15px;font-weight:700;margin:0 0 12px;padding-bottom:10px;border
 <script>
 "use strict";
 /* ================= 設問定義（ここを書き換えれば設問を差し替えできる） ================= */
-/* v=記録される正式文言（紙の質問紙と同一） / s=画面表示用の短縮ラベル */
+/* 選択肢は紙の質問紙と同一の全文。画面でも省略せずそのまま表示する */
 const QUESTIONS = [
-  { id:"q1", title:"何で知りましたか？", opts:[
-    {v:"球団の公式サイトやSNS", s:"公式サイト・SNS"},
-    {v:"球場でのポスターや場内アナウンス", s:"ポスター・場内放送"},
-    {v:"ご家族やご友人からの紹介", s:"家族・友人の紹介"},
-    {v:"その他", s:"その他"} ] },
-  { id:"q2", title:"寄付しようと思った一番の理由は？", opts:[
-    {v:"海外の子供たちの支援の役に立ちたいから", s:"海外の子供の支援"},
-    {v:"ライオンズの活動を応援しているから", s:"ライオンズの応援"},
-    {v:"自宅の用具を整理したかった・捨てるのはもったいないから", s:"用具整理・もったいない"},
-    {v:"その他", s:"その他"} ] },
-  { id:"q3", title:"用具を使わなくなった理由は？", opts:[
-    {v:"成長してサイズが合わなくなった（サイズアウト）", s:"サイズアウト"},
-    {v:"ご自身やご家族が野球（ソフトボール）をやめたから", s:"野球をやめた"},
-    {v:"新しい用具に買い替えたから", s:"買い替え"},
-    {v:"その他", s:"その他"} ] }
+  { id:"q1", title:"今回の「用具寄付」の企画は、何で知りましたか？", opts:[
+    "球団の公式サイトやSNS",
+    "球場でのポスターや場内アナウンス",
+    "ご家族やご友人からの紹介",
+    "その他" ] },
+  { id:"q2", title:"寄付しようと思っていただいた一番の理由は？", opts:[
+    "海外の子供たちの支援の役に立ちたいから",
+    "ライオンズの活動を応援しているから",
+    "自宅の用具を整理したかった・捨てるのはもったいないから",
+    "その他" ] },
+  { id:"q3", title:"お持ちいただいた用具を使わなくなった理由は？", opts:[
+    "成長してサイズが合わなくなった（サイズアウト）",
+    "ご自身やご家族が野球（ソフトボール）をやめたから",
+    "新しい用具に買い替えたから",
+    "その他" ] }
 ];
 const OTHER = "その他";
 /* 寄付品目（公式発表の回収対象に準拠。書き換えればCSV/集計は自動追従）
    ※靴・スパイク・おもちゃ用具・破損品・球団配布キッズグローブは回収不可 */
 const ITEMS = ["バット","グローブ・ミット","ボール","キャッチャー道具（マスク・ヘルメット・プロテクター・レガース）"];
-const ITEM_SHORT = {"キャッチャー道具（マスク・ヘルメット・プロテクター・レガース）":"キャッチャー道具一式"};
-const iShort = n => ITEM_SHORT[n] || n;
 const BALL = "ボール";
 /* 特典目安: クーポン=ボール以外の点数×1枚 / ステッカー=ボール×1点 */
 function benefits(o){
@@ -445,13 +442,13 @@ function buildInput(){
     q.opts.forEach((o,oi)=>{
       const b = document.createElement("button");
       b.className = "opt"; b.type = "button";
-      b.innerHTML = `<span class="no">${oi+1}</span><span class="lbl">${o.s}</span>${icon("i-check").replace('class="ic"','class="ic ck"')}`;
+      b.innerHTML = `<span class="no">${oi+1}</span><span class="lbl">${o}</span>${icon("i-check").replace('class="ic"','class="ic ck"')}`;
       b.onclick = ()=>{
-        sel[q.id] = (sel[q.id] === o.v) ? null : o.v;   // 同じボタン再タップで解除
+        sel[q.id] = (sel[q.id] === o) ? null : o;   // 同じボタン再タップで解除
         if (sel[q.id] !== OTHER) sel[q.id+"memo"] = "";
         renderSel();
       };
-      b.dataset.q = q.id; b.dataset.v = o.v;
+      b.dataset.q = q.id; b.dataset.v = o;
       wrap.appendChild(b);
     });
     card.appendChild(wrap);
@@ -485,7 +482,7 @@ function buildItems(){
   ITEMS.forEach(name=>{
     const row = document.createElement("div"); row.className = "irow";
     row.innerHTML =
-      `<span class="ilabel">${iShort(name)}</span>
+      `<span class="ilabel">${name}</span>
        <div class="stepper">
          <button type="button" data-minus="${name}" aria-label="${name}を減らす">${icon("i-minus")}</button>
          <b class="cnum zero" data-cnum="${name}">0</b>
@@ -583,12 +580,12 @@ function renderTally(){
   QUESTIONS.forEach((q,qi)=>{
     const card = document.createElement("div"); card.className = "card";
     card.innerHTML = `<p class="q-title"><span class="q-no">Q${qi+1}</span>${q.title}</p>`;
-    const max = Math.max(1, ...q.opts.map(o=>t.filter(r=>r[q.id]===o.v).length));
+    const max = Math.max(1, ...q.opts.map(o=>t.filter(r=>r[q.id]===o).length));
     q.opts.forEach(o=>{
-      const n = t.filter(r=>r[q.id]===o.v).length;
+      const n = t.filter(r=>r[q.id]===o).length;
       const row = document.createElement("div"); row.className = "tally-row";
       row.innerHTML =
-        `<div class="tally-label">${o.s}<div class="bar"><i style="width:${n/max*100}%"></i></div></div>
+        `<div class="tally-label">${o}<div class="bar"><i style="width:${n/max*100}%"></i></div></div>
          <div class="tally-mark">${n?seiMark(n):""}</div>
          <div class="tally-n">${n}<small>人</small></div>`;
       card.appendChild(row);
@@ -611,7 +608,7 @@ function renderTally(){
     const v = sum[n]||0;
     const row = document.createElement("div"); row.className = "tally-row";
     row.innerHTML =
-      `<div class="tally-label">${iShort(n)}<div class="bar"><i style="width:${v/imax*100}%"></i></div></div>
+      `<div class="tally-label">${n}<div class="bar"><i style="width:${v/imax*100}%"></i></div></div>
        <div class="tally-mark">${v?seiMark(v):""}</div>
        <div class="tally-n">${v}<small>点</small></div>`;
     ic.appendChild(row);
@@ -635,11 +632,7 @@ function renderHistory(){
   [...t].reverse().forEach(r=>{
     const time = new Date(r.ts).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});
     const it = itemTotal(r.items);
-    const parts = QUESTIONS.map((q,i)=>{
-      if (!r[q.id]) return null;
-      const o = q.opts.find(x=>x.v===r[q.id]);
-      return `Q${i+1} ${o ? o.s : r[q.id].slice(0,9)}`;
-    }).filter(Boolean);
+    const parts = QUESTIONS.map((q,i)=>r[q.id] ? `Q${i+1} ${r[q.id]}` : null).filter(Boolean);
     const row = document.createElement("div"); row.className = "hist-row";
     const main = document.createElement("div"); main.className = "hist-main";
     main.innerHTML =
