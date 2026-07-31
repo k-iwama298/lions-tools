@@ -25,13 +25,15 @@
   --shadow-2:0 2px 8px rgba(16,24,40,.07);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;height:100%}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;
   background:var(--bg); color:var(--text);
-  padding-bottom:env(safe-area-inset-bottom);
   -webkit-text-size-adjust:100%;
   font-feature-settings:"palt";
+  /* アプリシェル: ヘッダー固定・本文が残り全高を使う。要素の重なりを構造的に排除 */
+  height:100vh; height:100dvh;
+  display:flex; flex-direction:column; overflow:hidden;
 }
 svg.ic{width:20px;height:20px;flex:none;stroke:currentColor;stroke-width:2;
   stroke-linecap:round;stroke-linejoin:round;fill:none}
@@ -40,7 +42,7 @@ button:focus-visible{outline:3px solid var(--accent-line);outline-offset:2px}
 
 /* ================= header ================= */
 header{
-  position:sticky; top:0; z-index:20;
+  flex:none; z-index:20;
   background:var(--brand); color:#fff;
   padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;
   box-shadow:var(--shadow-2);
@@ -72,14 +74,28 @@ nav.tabs button{
 nav.tabs button.on{background:#fff;color:var(--brand);box-shadow:var(--shadow-1)}
 
 /* ================= layout ================= */
-main{padding:10px;max-width:1100px;margin:0 auto}
+main{
+  flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;
+  padding:10px 10px calc(env(safe-area-inset-bottom) + 10px);
+  width:100%;max-width:1100px;margin:0 auto;
+}
 .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(310px,1fr))}
-/* 入力画面は品目＋Q1〜Q3の4カードを2列に敷き詰め、1画面に収める */
-@media (min-width:660px){ .input-grid{grid-template-columns:1fr 1fr} }
+/* 入力画面: 品目＋Q1〜Q3の4カードを2列×2行に敷き詰め、残り全高を等分。
+   高さが足りない端末では重ねずにスクロールへ自然に切り替わる */
+#pane-input.on{display:flex;flex-direction:column;height:100%;min-height:0}
+.input-grid{flex:1;min-height:0}
+@media (min-width:660px){
+  .input-grid{
+    grid-template-columns:1fr 1fr;
+    grid-template-rows:minmax(min-content,1fr) minmax(min-content,1fr);
+  }
+}
 .card{
   background:var(--card);border:1px solid var(--line);border-radius:var(--r-card);
   padding:12px 14px;box-shadow:var(--shadow-1);
 }
+.input-grid>.card{display:flex;flex-direction:column;min-height:0}
+.input-grid .q-title{flex:none}
 .q-title{display:flex;align-items:baseline;gap:8px;font-size:14.5px;font-weight:700;margin:0 0 9px;line-height:1.4}
 .q-no{
   flex:none;font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--accent);
@@ -88,9 +104,9 @@ main{padding:10px;max-width:1100px;margin:0 auto}
 .badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#eef1f6;color:var(--sub)}
 
 /* ================= option buttons ================= */
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opts{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:8px;flex:1;min-height:0}
 .opt{
-  display:flex;align-items:center;gap:8px;width:100%;min-height:52px;
+  display:flex;align-items:center;gap:8px;width:100%;min-height:48px;height:100%;
   padding:8px 10px;border:1.5px solid var(--line-strong);border-radius:var(--r-ui);
   background:#fff;font-size:14px;font-weight:600;color:var(--text);
   text-align:left;line-height:1.3;
@@ -117,7 +133,7 @@ main{padding:10px;max-width:1100px;margin:0 auto}
 .memo input::placeholder{color:var(--faint)}
 
 /* ================= item stepper（2列） ================= */
-#itemGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+#itemGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;flex:1;align-content:space-evenly}
 .irow{display:flex;align-items:center;gap:8px;padding:3px 0}
 .ilabel{flex:1;font-size:13.5px;font-weight:600;line-height:1.25}
 .stepper{
@@ -138,11 +154,8 @@ main{padding:10px;max-width:1100px;margin:0 auto}
 @media (max-width:480px){ #itemGrid{grid-template-columns:1fr} }
 
 /* ================= action bar ================= */
-.actions{
-  position:sticky;bottom:0;z-index:15;margin-top:10px;
-  background:linear-gradient(180deg,rgba(244,246,250,0),var(--bg) 24%);
-  padding:8px 0 calc(env(safe-area-inset-bottom) + 8px);
-}
+/* 浮かせず通常フローに置く（重なりの構造的排除） */
+.actions{flex:none;margin-top:10px;padding:0}
 .btn{
   display:flex;align-items:center;justify-content:center;gap:8px;
   width:100%;min-height:56px;border:0;border-radius:var(--r-ui);
