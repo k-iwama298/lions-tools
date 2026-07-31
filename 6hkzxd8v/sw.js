@@ -1,6 +1,6 @@
 /* オフライン運用用のごく単純なキャッシュ。
    index.html を更新したら CACHE の版数を上げること（例 v1 → v2）。 */
-const CACHE = "bfw-survey-v2";
+const CACHE = "bfw-survey-v3";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-180.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
