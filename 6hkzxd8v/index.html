@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<title>寄付者アンケート集計</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b2d6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="寄付集計">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{
+  --navy:#0b2d6b; --navy-d:#071e48; --blue:#1e63c8; --sky:#4a90e2;
+  --bg:#f2f4f8; --card:#fff; --line:#d8dee9; --text:#16202f; --sub:#5d6b80;
+  --ok:#1a7f4b; --warn:#b8860b; --danger:#b3261e;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;
+  background:var(--bg); color:var(--text);
+  padding-bottom:env(safe-area-inset-bottom);
+  -webkit-text-size-adjust:100%;
+}
+/* ===== header ===== */
+header{
+  position:sticky; top:0; z-index:20;
+  background:linear-gradient(180deg,var(--navy),var(--navy-d));
+  color:#fff; padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;
+  box-shadow:0 2px 8px rgba(0,0,0,.18);
+}
+.hrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hrow .meta{font-size:15px;font-weight:600;opacity:.95}
+.hrow .meta span{opacity:.7;font-weight:400}
+.stats{margin-left:auto;display:flex;gap:14px;align-items:baseline}
+.stat{text-align:right;line-height:1.1}
+.stat b{font-size:26px;font-variant-numeric:tabular-nums}
+.stat i{display:block;font-size:11px;font-style:normal;opacity:.75}
+.sync{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.15)}
+.sync.pending{background:#c8871e}
+/* ===== tabs ===== */
+nav.tabs{display:flex;background:var(--navy-d)}
+nav.tabs button{
+  flex:1;padding:11px 4px;border:0;background:transparent;color:rgba(255,255,255,.6);
+  font-size:14px;font-weight:600;font-family:inherit;border-bottom:3px solid transparent;
+}
+nav.tabs button.on{color:#fff;border-bottom-color:var(--sky)}
+/* ===== layout ===== */
+main{padding:12px;max-width:1100px;margin:0 auto}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.q-title{font-size:15px;font-weight:700;margin:0 0 9px;line-height:1.35}
+.q-title em{font-style:normal;color:var(--blue);margin-right:6px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{
+  display:flex;align-items:center;gap:10px;width:100%;min-height:58px;
+  padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff;
+  font-family:inherit;font-size:16px;font-weight:600;color:var(--text);text-align:left;line-height:1.3;
+  transition:transform .06s;
+}
+.opt:active{transform:scale(.985)}
+.opt .no{
+  flex:none;width:26px;height:26px;border-radius:50%;background:var(--line);color:#4b5768;
+  font-size:14px;display:grid;place-items:center;font-weight:700;
+}
+.opt.sel{border-color:var(--blue);background:#eaf1fd;color:var(--navy)}
+.opt.sel .no{background:var(--blue);color:#fff}
+.memo{margin-top:8px;display:none}
+.memo.show{display:block}
+.memo input{
+  width:100%;min-height:48px;padding:10px 12px;font-size:16px;font-family:inherit;
+  border:2px solid var(--sky);border-radius:10px;background:#fff;
+}
+/* ===== action bar ===== */
+.actions{
+  position:sticky;bottom:0;z-index:15;margin-top:14px;
+  background:linear-gradient(180deg,rgba(242,244,248,0),var(--bg) 22%);
+  padding:10px 0 calc(env(safe-area-inset-bottom) + 10px);
+}
+.btn{
+  width:100%;min-height:64px;border:0;border-radius:12px;font-family:inherit;
+  font-size:19px;font-weight:700;color:#fff;background:var(--blue);
+  box-shadow:0 3px 0 #17509f;
+}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #17509f}
+.btn.sub{background:#5d6b80;box-shadow:0 3px 0 #46536a;font-size:16px;min-height:54px}
+.btn.ghost{background:#fff;color:var(--danger);border:2px solid var(--line);box-shadow:none;font-size:15px;min-height:48px}
+.btn[disabled]{opacity:.4}
+.act-row{display:flex;gap:10px;margin-top:9px}
+/* ===== toast ===== */
+#toast{
+  position:fixed;left:50%;bottom:120px;transform:translateX(-50%) translateY(20px);
+  background:rgba(11,45,107,.96);color:#fff;padding:13px 22px;border-radius:999px;
+  font-size:16px;font-weight:700;opacity:0;pointer-events:none;transition:.22s;z-index:50;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* ===== tally ===== */
+.tally-q{margin-bottom:6px}
+.tally-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.tally-row:last-child{border-bottom:0}
+.tally-label{flex:1;font-size:14px;line-height:1.35}
+.tally-mark{font-size:20px;letter-spacing:1px;color:var(--navy);font-weight:700;white-space:nowrap}
+.tally-n{width:56px;text-align:right;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.tally-n small{font-size:12px;color:var(--sub);font-weight:400}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}
+.bar>i{display:block;height:100%;background:var(--sky)}
+.memolist{font-size:13px;color:var(--sub);margin:6px 0 0;padding-left:1.1em}
+/* ===== settings ===== */
+label.f{display:block;margin:12px 0 5px;font-size:13px;font-weight:700;color:var(--sub)}
+input.f,select.f{
+  width:100%;min-height:50px;padding:10px 12px;font-size:16px;font-family:inherit;
+  border:1px solid var(--line);border-radius:10px;background:#fff;
+}
+.hint{font-size:12px;color:var(--sub);margin:5px 0 0;line-height:1.5}
+.pane{display:none}
+.pane.on{display:block}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#e6ebf3;color:var(--sub);margin-left:6px}
+h3.sec{font-size:15px;margin:0 0 10px;padding-bottom:8px;border-bottom:2px solid var(--line)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hrow">
+    <div class="meta" id="hMeta">— <span>／ 担当 未設定</span></div>
+    <div class="stats">
+      <div class="stat"><b id="hTotal">0</b><i>寄付者 合計</i></div>
+      <div class="stat"><b id="hAns">0</b><i>回答あり</i></div>
+      <div class="sync" id="hSync">ローカル保存</div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button data-pane="input" class="on">入力</button>
+  <button data-pane="tally">集計</button>
+  <button data-pane="conf">設定</button>
+</nav>
+
+<main>
+
+<!-- ============ 入力 ============ -->
+<section class="pane on" id="pane-input">
+  <div class="grid" id="qGrid"></div>
+
+  <div class="actions">
+    <button class="btn" id="btnSave">＋ この人を登録（回答あり）</button>
+    <div class="act-row">
+      <button class="btn sub" id="btnCount">＋ 人数のみ（回答なし）</button>
+      <button class="btn sub" id="btnClear" style="max-width:130px;background:#8a94a6;box-shadow:0 3px 0 #6b7488">選択クリア</button>
+    </div>
+    <div class="act-row">
+      <button class="btn ghost" id="btnUndo">↩ 直前の1件を取消</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 集計 ============ -->
+<section class="pane" id="pane-tally">
+  <div class="card" style="margin-bottom:12px">
+    <h3 class="sec">本日の集計 <span class="badge" id="tallyDate"></span></h3>
+    <div id="tallyHead" style="font-size:15px;font-weight:700"></div>
+  </div>
+  <div class="grid" id="tallyGrid"></div>
+  <div class="card" style="margin-top:12px">
+    <h3 class="sec">データ書き出し</h3>
+    <button class="btn sub" id="btnCsv">CSVを書き出す（全期間）</button>
+    <p class="hint">UTF-8(BOM付き)。Excel／スプレッドシートでそのまま開けます。<br>
+    保存件数：<b id="cntAll">0</b> 件（未送信 <b id="cntUnsent">0</b> 件）</p>
+  </div>
+</section>
+
+<!-- ============ 設定 ============ -->
+<section class="pane" id="pane-conf">
+  <div class="card">
+    <h3 class="sec">現場設定</h3>
+    <label class="f">対応日</label>
+    <input class="f" type="date" id="cfDate">
+    <label class="f">担当スタッフ名</label>
+    <input class="f" type="text" id="cfStaff" placeholder="例：岩間" autocomplete="off">
+    <label class="f">端末名（複数台で使う時の識別）</label>
+    <input class="f" type="text" id="cfDevice" placeholder="例：iPad-A" autocomplete="off">
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h3 class="sec">送信先（スプレッドシート連携）</h3>
+    <label class="f">GAS ウェブアプリURL</label>
+    <input class="f" type="url" id="cfGas" placeholder="https://script.google.com/macros/s/..../exec" autocomplete="off">
+    <p class="hint">未設定でも端末内に全件保存されます（オフライン運用可）。<br>
+    URLを設定すると、登録のたびに自動送信＋電波復帰時に未送信分をまとめて再送します。</p>
+    <div class="act-row"><button class="btn sub" id="btnSync">未送信分を今すぐ送信</button></div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h3 class="sec">メンテナンス</h3>
+    <div class="act-row"><button class="btn ghost" id="btnReset">端末内のデータを全消去</button></div>
+    <p class="hint">消去前に必ずCSV書き出しを行ってください。</p>
+  </div>
+</section>
+
+</main>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= 設問定義（ここを書き換えれば設問を差し替えできる） ================= */
+const QUESTIONS = [
+  { id:"q1", title:"今回の「用具寄付」の企画は、何で知りましたか？",
+    opts:["球団の公式サイトやSNS","球場でのポスターや場内アナウンス","ご家族やご友人からの紹介","その他"] },
+  { id:"q2", title:"今回、寄付しようと思っていただいた一番の理由は？",
+    opts:["海外の子供たちの支援の役に立ちたいから","ライオンズの活動を応援しているから","自宅の用具を整理したかった・捨てるのはもったいないから","その他"] },
+  { id:"q3", title:"お持ちいただいた用具を使わなくなった理由は？",
+    opts:["成長してサイズが合わなくなった（サイズアウト）","ご自身やご家族が野球（ソフトボール）をやめたから","新しい用具に買い替えたから","その他"] }
+];
+const OTHER = "その他";
+const K_REC = "bfw_survey_records_v1";
+const K_CFG = "bfw_survey_config_v1";
+
+/* ================= 状態 ================= */
+let records = load(K_REC, []);
+let cfg = load(K_CFG, { date: today(), staff:"", device:"", gas:"" });
+let sel = {};   // {q1:"...", q1memo:"..."}
+
+function load(k, d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? d; }catch(e){ return d; } }
+function save(){ localStorage.setItem(K_REC, JSON.stringify(records)); localStorage.setItem(K_CFG, JSON.stringify(cfg)); }
+function today(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function uid(){ return Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8); }
+const $ = s => document.querySelector(s);
+
+/* ================= 入力画面の生成 ================= */
+function buildInput(){
+  const g = $("#qGrid"); g.innerHTML = "";
+  QUESTIONS.forEach((q,qi)=>{
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `<p class="q-title"><em>Q${qi+1}</em>${q.title}</p>`;
+    const wrap = document.createElement("div"); wrap.className = "opts";
+    q.opts.forEach((o,oi)=>{
+      const b = document.createElement("button");
+      b.className = "opt"; b.type = "button";
+      b.innerHTML = `<span class="no">${oi+1}</span><span>${o}</span>`;
+      b.onclick = ()=>{
+        sel[q.id] = (sel[q.id] === o) ? null : o;   // 同じボタン再タップで解除
+        if (sel[q.id] !== OTHER) sel[q.id+"memo"] = "";
+        renderSel();
+      };
+      b.dataset.q = q.id; b.dataset.v = o;
+      wrap.appendChild(b);
+    });
+    card.appendChild(wrap);
+    const memo = document.createElement("div");
+    memo.className = "memo"; memo.dataset.memo = q.id;
+    memo.innerHTML = `<input type="text" placeholder="その他の内容をメモ" data-memoinput="${q.id}">`;
+    memo.querySelector("input").oninput = e => { sel[q.id+"memo"] = e.target.value; };
+    card.appendChild(memo);
+    g.appendChild(card);
+  });
+}
+function renderSel(){
+  document.querySelectorAll(".opt").forEach(b=>{
+    b.classList.toggle("sel", sel[b.dataset.q] === b.dataset.v);
+  });
+  QUESTIONS.forEach(q=>{
+    const m = document.querySelector(`[data-memo="${q.id}"]`);
+    const on = sel[q.id] === OTHER;
+    m.classList.toggle("show", on);
+    const inp = m.querySelector("input");
+    if (!on) inp.value = ""; else inp.value = sel[q.id+"memo"] || "";
+  });
+  const any = QUESTIONS.some(q=>sel[q.id]);
+  $("#btnSave").disabled = !any;
+}
+function clearSel(){ sel = {}; renderSel(); }
+
+/* ================= 登録 ================= */
+function addRecord(hasSurvey){
+  const r = {
+    id: uid(), ts: new Date().toISOString(),
+    date: cfg.date, staff: cfg.staff, device: cfg.device,
+    hasSurvey: hasSurvey ? 1 : 0, synced: 0
+  };
+  QUESTIONS.forEach(q=>{
+    r[q.id] = hasSurvey ? (sel[q.id] || "") : "";
+    r[q.id+"memo"] = hasSurvey ? (sel[q.id+"memo"] || "") : "";
+  });
+  records.push(r); save();
+  clearSel(); renderHeader();
+  toast(hasSurvey ? "登録しました（回答あり）" : "＋1人 カウントしました");
+  if (navigator.vibrate) navigator.vibrate(18);
+  syncAll(true);
+}
+function undoLast(){
+  const last = records[records.length-1];
+  if (!last){ toast("取消できる記録がありません"); return; }
+  if (last.synced){ toast("送信済みのため取消不可。シートで修正を"); return; }
+  records.pop(); save(); renderHeader();
+  toast("直前の1件を取消しました");
+}
+
+/* ================= ヘッダー／集計 ================= */
+function todaysRecords(){ return records.filter(r=>r.date===cfg.date); }
+function renderHeader(){
+  const t = todaysRecords();
+  $("#hTotal").textContent = t.length;
+  $("#hAns").textContent = t.filter(r=>r.hasSurvey).length;
+  const d = cfg.date ? cfg.date.replace(/-/g,"/").slice(5) : "—";
+  $("#hMeta").innerHTML = `${d} <span>／ 担当 ${cfg.staff || "未設定"}${cfg.device ? " ("+cfg.device+")" : ""}</span>`;
+  const un = records.filter(r=>!r.synced).length;
+  const s = $("#hSync");
+  if (!cfg.gas){ s.textContent = "端末内 " + records.length + "件"; s.className = "sync"; }
+  else if (un){ s.textContent = "未送信 " + un; s.className = "sync pending"; }
+  else { s.textContent = "同期済"; s.className = "sync"; }
+  $("#cntAll").textContent = records.length;
+  $("#cntUnsent").textContent = un;
+}
+function seiMark(n){                       // 正の字表示（一→丅→下→止→正）
+  const PART = ["","一","丅","下","止"];
+  return "正".repeat(Math.floor(n/5)) + PART[n%5];
+}
+function renderTally(){
+  const t = todaysRecords();
+  $("#tallyDate").textContent = cfg.date || "";
+  $("#tallyHead").innerHTML =
+    `寄付者 <b style="font-size:22px">${t.length}</b> 人　／　アンケート回答 <b style="font-size:22px">${t.filter(r=>r.hasSurvey).length}</b> 人`;
+  const g = $("#tallyGrid"); g.innerHTML = "";
+  QUESTIONS.forEach((q,qi)=>{
+    const card = document.createElement("div"); card.className = "card";
+    card.innerHTML = `<p class="q-title"><em>Q${qi+1}</em>${q.title}</p>`;
+    const max = Math.max(1, ...q.opts.map(o=>t.filter(r=>r[q.id]===o).length));
+    q.opts.forEach(o=>{
+      const n = t.filter(r=>r[q.id]===o).length;
+      const row = document.createElement("div"); row.className = "tally-row";
+      row.innerHTML =
+        `<div class="tally-label">${o}<div class="bar"><i style="width:${n/max*100}%"></i></div></div>
+         <div class="tally-mark">${n?seiMark(n):""}</div>
+         <div class="tally-n">${n}<small>人</small></div>`;
+      card.appendChild(row);
+    });
+    const memos = t.map(r=>r[q.id+"memo"]).filter(Boolean);
+    if (memos.length){
+      const ul = document.createElement("ul"); ul.className = "memolist";
+      memos.forEach(m=>{ const li=document.createElement("li"); li.textContent=m; ul.appendChild(li); });
+      card.appendChild(ul);
+    }
+    g.appendChild(card);
+  });
+}
+
+/* ================= CSV ================= */
+function toCsv(){
+  const head = ["レコードID","送信日時","対応日","担当","端末","回答有無"];
+  QUESTIONS.forEach((q,i)=>head.push("Q"+(i+1), "Q"+(i+1)+"メモ"));
+  const esc = v => `"${String(v??"").replace(/"/g,'""')}"`;
+  const lines = [head.map(esc).join(",")];
+  records.forEach(r=>{
+    const row = [r.id, r.ts, r.date, r.staff, r.device, r.hasSurvey?"回答あり":"人数のみ"];
+    QUESTIONS.forEach(q=>row.push(r[q.id], r[q.id+"memo"]));
+    lines.push(row.map(esc).join(","));
+  });
+  const blob = new Blob(["﻿"+lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `寄付者アンケート_${cfg.date||today()}.csv`;
+  a.click(); URL.revokeObjectURL(a.href);
+}
+
+/* ================= 同期（GAS） ================= */
+let syncing = false;
+async function syncAll(silent){
+  if (!cfg.gas || syncing) { renderHeader(); return; }
+  const pend = records.filter(r=>!r.synced);
+  if (!pend.length){ renderHeader(); return; }
+  syncing = true;
+  try{
+    const res = await fetch(cfg.gas, {
+      method:"POST",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},   // preflight回避
+      body: JSON.stringify({ records: pend })
+    });
+    const j = await res.json();
+    if (j && j.ok){
+      const done = new Set(j.saved || pend.map(r=>r.id));
+      records.forEach(r=>{ if (done.has(r.id)) r.synced = 1; });
+      save();
+      if (!silent) toast(`${pend.length}件を送信しました`);
+    } else if (!silent) toast("送信に失敗しました");
+  }catch(e){
+    if (!silent) toast("通信できません（後で自動再送）");
+  }
+  syncing = false; renderHeader();
+}
+
+/* ================= UI配線 ================= */
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove("show"), 1600);
+}
+document.querySelectorAll("nav.tabs button").forEach(b=>{
+  b.onclick = ()=>{
+    document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.remove("on"));
+    document.querySelectorAll(".pane").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on"); $("#pane-"+b.dataset.pane).classList.add("on");
+    if (b.dataset.pane === "tally") renderTally();
+  };
+});
+$("#btnSave").onclick  = ()=>addRecord(true);
+$("#btnCount").onclick = ()=>addRecord(false);
+$("#btnClear").onclick = clearSel;
+$("#btnUndo").onclick  = undoLast;
+$("#btnCsv").onclick   = toCsv;
+$("#btnSync").onclick  = ()=>syncAll(false);
+$("#btnReset").onclick = ()=>{
+  if (!confirm("端末内の全データを消去します。CSV書き出しは済んでいますか？")) return;
+  if (!confirm("本当に消去しますか？（元に戻せません）")) return;
+  records = []; save(); renderHeader(); toast("消去しました");
+};
+["date","staff","device","gas"].forEach(k=>{
+  const el = $("#cf"+k[0].toUpperCase()+k.slice(1));
+  el.value = cfg[k] || "";
+  el.oninput = ()=>{ cfg[k] = el.value.trim(); save(); renderHeader(); };
+});
+window.addEventListener("online", ()=>syncAll(true));
+setInterval(()=>syncAll(true), 60000);
+
+/* ================= 起動 ================= */
+if (!cfg.date) cfg.date = today();
+buildInput(); renderSel(); renderHeader();
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
