@@ -108,6 +108,38 @@ main{padding:12px;max-width:1100px;margin:0 auto}
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}
 .bar>i{display:block;height:100%;background:var(--sky)}
 .memolist{font-size:13px;color:var(--sub);margin:6px 0 0;padding-left:1.1em}
+/* ===== items counter ===== */
+.irow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}
+.irow:last-child{border-bottom:0}
+.ilabel{flex:1;font-size:15px;font-weight:600}
+.cbtn{
+  flex:none;width:52px;height:48px;border:2px solid var(--line);border-radius:10px;background:#fff;
+  font-size:24px;font-weight:700;color:var(--navy);font-family:inherit;
+}
+.cbtn:active{background:#eaf1fd;border-color:var(--blue)}
+.cnum{width:44px;text-align:center;font-size:22px;font-variant-numeric:tabular-nums}
+.cnum.zero{color:#b6bfcc}
+/* ===== warning banner ===== */
+.banner{
+  background:#fdf3e3;border:2px solid #e0b357;border-radius:12px;padding:12px;margin-bottom:12px;
+  font-size:14px;line-height:1.55;
+}
+.banner b{color:#8a5a00}
+.banner button{
+  margin-top:8px;width:100%;min-height:48px;border:0;border-radius:10px;background:#c8871e;color:#fff;
+  font-family:inherit;font-size:15px;font-weight:700;
+}
+/* ===== history ===== */
+.hist-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.hist-row:last-child{border-bottom:0}
+.hist-main{flex:1;min-width:0}
+.hist-main b{font-size:15px}
+.hist-main small{display:block;color:var(--sub);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist-del{
+  flex:none;min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:#fff;
+  color:var(--danger);font-family:inherit;font-size:14px;font-weight:700;
+}
+.hist-sent{flex:none;font-size:12px;color:var(--sub)}
 /* ===== settings ===== */
 label.f{display:block;margin:12px 0 5px;font-size:13px;font-weight:700;color:var(--sub)}
 input.f,select.f{
@@ -137,6 +169,7 @@ h3.sec{font-size:15px;margin:0 0 10px;padding-bottom:8px;border-bottom:2px solid
 <nav class="tabs">
   <button data-pane="input" class="on">入力</button>
   <button data-pane="tally">集計</button>
+  <button data-pane="hist">履歴</button>
   <button data-pane="conf">設定</button>
 </nav>
 
@@ -144,7 +177,16 @@ h3.sec{font-size:15px;margin:0 0 10px;padding-bottom:8px;border-bottom:2px solid
 
 <!-- ============ 入力 ============ -->
 <section class="pane on" id="pane-input">
+  <div class="banner" id="oldDataBanner" style="display:none">
+    <b>前回のデータがCSV未書き出しです。</b><span id="oldDataMsg"></span><br>
+    iPad/iPhoneは長期間使わないと端末内データを自動消去することがあります。先に書き出してください。
+    <button id="btnGoExport">集計タブでCSVを書き出す</button>
+  </div>
   <div class="grid" id="qGrid"></div>
+  <div class="card" style="margin-top:12px">
+    <p class="q-title">寄付品目（この人の点数）<span class="badge">任意・回答なしでも記録可</span></p>
+    <div id="itemGrid"></div>
+  </div>
 
   <div class="actions">
     <button class="btn" id="btnSave">＋ この人を登録（回答あり）</button>
@@ -170,6 +212,15 @@ h3.sec{font-size:15px;margin:0 0 10px;padding-bottom:8px;border-bottom:2px solid
     <button class="btn sub" id="btnCsv">CSVを書き出す（全期間）</button>
     <p class="hint">UTF-8(BOM付き)。Excel／スプレッドシートでそのまま開けます。<br>
     保存件数：<b id="cntAll">0</b> 件（未送信 <b id="cntUnsent">0</b> 件）</p>
+  </div>
+</section>
+
+<!-- ============ 履歴 ============ -->
+<section class="pane" id="pane-hist">
+  <div class="card">
+    <h3 class="sec">本日の登録履歴 <span class="badge" id="histDate"></span></h3>
+    <p class="hint" style="margin:0 0 8px">間違えた登録はここから個別に取り消せます（未送信のもののみ）。</p>
+    <div id="histList"></div>
   </div>
 </section>
 
@@ -216,13 +267,16 @@ const QUESTIONS = [
     opts:["成長してサイズが合わなくなった（サイズアウト）","ご自身やご家族が野球（ソフトボール）をやめたから","新しい用具に買い替えたから","その他"] }
 ];
 const OTHER = "その他";
+/* 寄付品目（ここを書き換えれば品目を差し替えできる。CSV/集計は自動追従） */
+const ITEMS = ["グラブ・ミット","バット","ボール","ヘルメット","キャッチャー防具","スパイク・シューズ","ウェア・その他"];
 const K_REC = "bfw_survey_records_v1";
 const K_CFG = "bfw_survey_config_v1";
 
 /* ================= 状態 ================= */
 let records = load(K_REC, []);
 let cfg = load(K_CFG, { date: today(), staff:"", device:"", gas:"" });
-let sel = {};   // {q1:"...", q1memo:"..."}
+let sel = {};        // {q1:"...", q1memo:"..."}
+let itemCounts = {}; // {品目名: 点数}
 
 function load(k, d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? d; }catch(e){ return d; } }
 function save(){ localStorage.setItem(K_REC, JSON.stringify(records)); localStorage.setItem(K_CFG, JSON.stringify(cfg)); }
@@ -273,7 +327,31 @@ function renderSel(){
   const any = QUESTIONS.some(q=>sel[q.id]);
   $("#btnSave").disabled = !any;
 }
-function clearSel(){ sel = {}; renderSel(); }
+function clearSel(){ sel = {}; itemCounts = {}; renderSel(); renderItems(); }
+
+/* ================= 品目カウンタ ================= */
+function buildItems(){
+  const g = $("#itemGrid"); g.innerHTML = "";
+  ITEMS.forEach(name=>{
+    const row = document.createElement("div"); row.className = "irow";
+    row.innerHTML =
+      `<span class="ilabel">${name}</span>
+       <button type="button" class="cbtn" data-minus="${name}">−</button>
+       <b class="cnum zero" data-cnum="${name}">0</b>
+       <button type="button" class="cbtn" data-plus="${name}">＋</button>`;
+    row.querySelector("[data-plus]").onclick  = ()=>{ itemCounts[name]=(itemCounts[name]||0)+1; renderItems(); };
+    row.querySelector("[data-minus]").onclick = ()=>{ if(itemCounts[name]) itemCounts[name]--; renderItems(); };
+    g.appendChild(row);
+  });
+}
+function renderItems(){
+  ITEMS.forEach(name=>{
+    const el = document.querySelector(`[data-cnum="${name}"]`);
+    const n = itemCounts[name]||0;
+    el.textContent = n; el.classList.toggle("zero", !n);
+  });
+}
+function itemTotal(o){ return ITEMS.reduce((s,n)=>s+(o?.[n]||0),0); }
 
 /* ================= 登録 ================= */
 function addRecord(hasSurvey){
@@ -286,9 +364,11 @@ function addRecord(hasSurvey){
     r[q.id] = hasSurvey ? (sel[q.id] || "") : "";
     r[q.id+"memo"] = hasSurvey ? (sel[q.id+"memo"] || "") : "";
   });
+  r.items = {...itemCounts};                    // 品目は回答なしでも記録する
+  const it = itemTotal(r.items);
   records.push(r); save();
   clearSel(); renderHeader();
-  toast(hasSurvey ? "登録しました（回答あり）" : "＋1人 カウントしました");
+  toast((hasSurvey ? "登録しました（回答あり）" : "＋1人 カウントしました") + (it ? `／品目${it}点` : ""));
   if (navigator.vibrate) navigator.vibrate(18);
   syncAll(true);
 }
@@ -298,6 +378,14 @@ function undoLast(){
   if (last.synced){ toast("送信済みのため取消不可。シートで修正を"); return; }
   records.pop(); save(); renderHeader();
   toast("直前の1件を取消しました");
+}
+function deleteRecord(id){
+  const r = records.find(x=>x.id===id);
+  if (!r || r.synced) { toast("取消できません"); return; }
+  if (!confirm("この登録を取り消しますか？")) return;
+  records = records.filter(x=>x.id!==id);
+  save(); renderHeader(); renderHistory();
+  toast("1件を取り消しました");
 }
 
 /* ================= ヘッダー／集計 ================= */
@@ -347,17 +435,69 @@ function renderTally(){
     }
     g.appendChild(card);
   });
+  /* 品目合計カード */
+  const sum = {}; let grand = 0;
+  t.forEach(r=>ITEMS.forEach(n=>{ const v = r.items?.[n]||0; sum[n]=(sum[n]||0)+v; grand+=v; }));
+  const ic = document.createElement("div"); ic.className = "card";
+  ic.innerHTML = `<p class="q-title"><em>品目</em>寄付点数の合計</p>`;
+  const imax = Math.max(1, ...ITEMS.map(n=>sum[n]||0));
+  ITEMS.forEach(n=>{
+    const v = sum[n]||0;
+    const row = document.createElement("div"); row.className = "tally-row";
+    row.innerHTML =
+      `<div class="tally-label">${n}<div class="bar"><i style="width:${v/imax*100}%"></i></div></div>
+       <div class="tally-mark">${v?seiMark(v):""}</div>
+       <div class="tally-n">${v}<small>点</small></div>`;
+    ic.appendChild(row);
+  });
+  const foot = document.createElement("p");
+  foot.className = "hint";
+  foot.innerHTML = `総点数 <b style="font-size:16px">${grand}</b> 点` +
+    (t.length ? `／寄付者1人あたり ${(grand/t.length).toFixed(1)} 点` : "");
+  ic.appendChild(foot);
+  g.appendChild(ic);
+}
+
+/* ================= 履歴 ================= */
+function renderHistory(){
+  const t = todaysRecords();
+  $("#histDate").textContent = cfg.date || "";
+  const list = $("#histList"); list.innerHTML = "";
+  if (!t.length){ list.innerHTML = '<p class="hint">本日の登録はまだありません。</p>'; return; }
+  [...t].reverse().forEach(r=>{
+    const time = new Date(r.ts).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});
+    const it = itemTotal(r.items);
+    const parts = QUESTIONS.map((q,i)=>r[q.id] ? `Q${i+1}:${r[q.id].slice(0,8)}` : null).filter(Boolean);
+    const row = document.createElement("div"); row.className = "hist-row";
+    const main = document.createElement("div"); main.className = "hist-main";
+    main.innerHTML = `<b>${time}</b>　${r.hasSurvey ? "回答あり" : "人数のみ"}${it ? `　品目${it}点` : ""}<small></small>`;
+    main.querySelector("small").textContent = parts.join("　") || "（設問回答なし）";
+    row.appendChild(main);
+    if (r.synced){
+      const s = document.createElement("span"); s.className = "hist-sent"; s.textContent = "送信済";
+      row.appendChild(s);
+    } else {
+      const b = document.createElement("button"); b.className = "hist-del"; b.textContent = "取消";
+      b.onclick = ()=>deleteRecord(r.id);
+      row.appendChild(b);
+    }
+    list.appendChild(row);
+  });
 }
 
 /* ================= CSV ================= */
 function toCsv(){
   const head = ["レコードID","送信日時","対応日","担当","端末","回答有無"];
   QUESTIONS.forEach((q,i)=>head.push("Q"+(i+1), "Q"+(i+1)+"メモ"));
+  ITEMS.forEach(n=>head.push(n));
+  head.push("点数合計");
   const esc = v => `"${String(v??"").replace(/"/g,'""')}"`;
   const lines = [head.map(esc).join(",")];
   records.forEach(r=>{
     const row = [r.id, r.ts, r.date, r.staff, r.device, r.hasSurvey?"回答あり":"人数のみ"];
     QUESTIONS.forEach(q=>row.push(r[q.id], r[q.id+"memo"]));
+    ITEMS.forEach(n=>row.push(r.items?.[n]||0));
+    row.push(itemTotal(r.items));
     lines.push(row.map(esc).join(","));
   });
   const blob = new Blob(["﻿"+lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
@@ -365,7 +505,33 @@ function toCsv(){
   a.href = URL.createObjectURL(blob);
   a.download = `寄付者アンケート_${cfg.date||today()}.csv`;
   a.click(); URL.revokeObjectURL(a.href);
+  cfg.lastCsv = new Date().toISOString(); save();   // 書き出し済みの目印（未書き出し警告用）
+  checkOldData();
 }
+
+/* ================= 未書き出しデータの警告 ================= */
+function checkOldData(){
+  const t = today();
+  const old = records.filter(r => r.date < t && r.ts > (cfg.lastCsv || ""));
+  const el = $("#oldDataBanner");
+  if (old.length){
+    const days = [...new Set(old.map(r=>r.date))].join("、");
+    $("#oldDataMsg").textContent = `（${days} の ${old.length}件）`;
+    el.style.display = "block";
+  } else el.style.display = "none";
+}
+
+/* ================= 画面スリープ防止 ================= */
+let wakeLock = null;
+async function keepAwake(){
+  try{
+    if ("wakeLock" in navigator && document.visibilityState === "visible"){
+      wakeLock = await navigator.wakeLock.request("screen");
+    }
+  }catch(e){ /* 非対応・省電力モード時は静かに諦める */ }
+}
+document.addEventListener("visibilitychange", keepAwake);
+document.addEventListener("pointerdown", keepAwake, { once: true });
 
 /* ================= 同期（GAS） ================= */
 let syncing = false;
@@ -404,8 +570,13 @@ document.querySelectorAll("nav.tabs button").forEach(b=>{
     document.querySelectorAll(".pane").forEach(x=>x.classList.remove("on"));
     b.classList.add("on"); $("#pane-"+b.dataset.pane).classList.add("on");
     if (b.dataset.pane === "tally") renderTally();
+    if (b.dataset.pane === "hist") renderHistory();
   };
 });
+$("#btnGoExport").onclick = ()=>{
+  document.querySelectorAll("nav.tabs button")[1].click();
+  document.querySelector("#pane-tally .card:last-child").scrollIntoView({behavior:"smooth"});
+};
 $("#btnSave").onclick  = ()=>addRecord(true);
 $("#btnCount").onclick = ()=>addRecord(false);
 $("#btnClear").onclick = clearSel;
@@ -427,7 +598,9 @@ setInterval(()=>syncAll(true), 60000);
 
 /* ================= 起動 ================= */
 if (!cfg.date) cfg.date = today();
-buildInput(); renderSel(); renderHeader();
+buildInput(); buildItems(); renderSel(); renderItems(); renderHeader();
+checkOldData(); keepAwake();
+if (navigator.storage?.persist) navigator.storage.persist().catch(()=>{});  // データ自動消去の抑止を依頼
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
