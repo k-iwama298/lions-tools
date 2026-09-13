@@ -22,7 +22,7 @@
 
 ## 配信
 
-GitHub Pages（`main` ブランチ / ルート）→ `https://spba2025.github.io/lions-tools/`
+GitHub Pages（`main` ブランチ / ルート）→ `https://k-iwama298.github.io/lions-tools/`
 
 ## 各ツールの元データ
 
